@@ -1,0 +1,196 @@
+12.25 12:41 AM
+Index.html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>JR MODE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:Arial}
+
+/* iframe */
+iframe{
+  position:fixed; inset:0;
+  width:100vw; height:100vh;
+  border:none; z-index:1;
+}
+
+/* box (SMALLER) */
+#box{
+  position:fixed;
+  top:110px; left:15px;
+  width:150px;
+  background:#050b14;
+  box-shadow:0 0 18px #00f2ff;
+  color:#fff;
+  z-index:9999;
+  touch-action:none;
+}
+
+/* header */
+#head{
+  padding:6px;
+  text-align:center;
+  background:#07182b;
+  cursor:move;
+  color:#00f2ff;
+  font-weight:bold;
+  font-size:12px;
+}
+
+/* content */
+#content{
+  padding:8px;
+  text-align:center;
+}
+
+/* BIG / SMALL */
+#signal{
+  font-size:26px;
+  font-weight:900;
+}
+.big{color:#00ff88;text-shadow:0 0 12px #00ff88}
+.small{color:#ff4455;text-shadow:0 0 12px #ff4455}
+
+/* numbers */
+#nums{
+  margin-top:4px;
+  font-size:18px;
+  font-weight:bold;
+}
+.main{
+  color:#00ff88;
+  text-shadow:0 0 10px #00ff88;
+}
+.other{
+  color:#ffb703;
+  text-shadow:0 0 10px #ffb703;
+}
+
+/* color prediction */
+#color{
+  margin-top:4px;
+  font-size:14px;
+  font-weight:bold;
+}
+.green{color:#00ff88}
+.red{color:#ff4455}
+.violet{color:#b983ff}
+
+/* timer */
+#timer{
+  margin-top:4px;
+  font-size:12px;
+  color:#ffd166;
+}
+</style>
+</head>
+
+<body>
+
+<iframe src="https://hgnice.biz/#/login"></iframe>
+
+<div id="box">
+  <div id="head">JR MODE</div>
+  <div id="content">
+    <div id="signal">--</div>
+    <div id="nums">--</div>
+    <div id="color">--</div>
+    <div id="timer">--s</div>
+  </div>
+</div>
+
+<script>
+const HIS="https://draw.ar-lottery01.com/WinGo/WinGo_30S/GetHistoryIssuePage.json";
+
+/* ===== DRAG ===== */
+let d=false,sx=0,sy=0,bx=0,by=0;
+const box=document.getElementById("box");
+const head=document.getElementById("head");
+
+head.onmousedown=e=>{
+  d=true;sx=e.clientX;sy=e.clientY;
+  bx=box.offsetLeft;by=box.offsetTop;
+}
+document.onmousemove=e=>{
+  if(d){
+    box.style.left=bx+(e.clientX-sx)+"px";
+    box.style.top=by+(e.clientY-sy)+"px";
+  }
+}
+document.onmouseup=()=>d=false;
+
+head.addEventListener("touchstart",e=>{
+  const t=e.touches[0];
+  d=true;sx=t.clientX;sy=t.clientY;
+  bx=box.offsetLeft;by=box.offsetTop;
+},{passive:true});
+
+document.addEventListener("touchmove",e=>{
+  if(!d)return;
+  const t=e.touches[0];
+  box.style.left=bx+(t.clientX-sx)+"px";
+  box.style.top=by+(t.clientY-sy)+"px";
+},{passive:true});
+
+document.addEventListener("touchend",()=>d=false);
+
+/* ===== TIMER ===== */
+function localTimer(){
+  const now=Math.floor(Date.now()/1000);
+  document.getElementById("timer").innerText=(30-(now%30))+"s";
+}
+setInterval(localTimer,1000);
+
+/* ===== PREDICTION ===== */
+let lastPeriod=null;
+
+function getColor(num){
+  if([1,3,7,9].includes(num)) return "green";
+  if([2,4,6,8].includes(num)) return "red";
+  return "violet"; // 0,5
+}
+
+async function predict(){
+  try{
+    const r=await fetch(HIS+"?t="+Date.now());
+    const j=await r.json();
+    const cur=j.data.list[0];
+    if(cur.issueNumber===lastPeriod) return;
+    lastPeriod=cur.issueNumber;
+
+    const list=j.data.list.slice(0,5);
+    let b=0,s=0;
+    list.forEach(o=>parseInt(o.number)>=5?b++:s++);
+    const res=b>s?"BIG":s>b?"SMALL":(Math.random()>0.5?"BIG":"SMALL");
+
+    const sig=document.getElementById("signal");
+    const nums=document.getElementById("nums");
+    const colorBox=document.getElementById("color");
+
+    sig.innerText=res;
+    sig.className=res==="BIG"?"big":"small";
+
+    let pool = res==="BIG" ? [5,6,7,8,9] : [0,1,2,3,4];
+    pool.sort(()=>Math.random()-0.5);
+
+    let mainNum = pool[0];
+    let otherNum = pool[1];
+
+    nums.innerHTML =
+      `<span class="main">${mainNum}</span>
+       <span style="color:#666">|</span>
+       <span class="other">${otherNum}</span>`;
+
+    let c = getColor(mainNum);
+    colorBox.className = c;
+    colorBox.innerText = c.toUpperCase();
+  }catch(e){}
+}
+
+setInterval(predict,2000);
+</script>
+
+</body>
+</html>
